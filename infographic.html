@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple AI Agent — Architecture & Flow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: #1a1a2e; }
+
+  .infographic { width: 100%; max-width: 880px; margin: 0 auto; padding: 40px 24px 48px; }
+
+  h1 { font-size: 26px; font-weight: 800; text-align: center; letter-spacing: -0.5px; margin-bottom: 6px; color: #1a1a2e; }
+  .subtitle { text-align: center; font-size: 14px; color: #666; margin-bottom: 36px; }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: #888; margin-bottom: 12px; padding-left: 2px;
+  }
+
+  /* Steps */
+  .steps-row { display: flex; gap: 12px; margin-bottom: 36px; }
+  .step { flex: 1; border-radius: 14px; padding: 18px 16px 14px; }
+  .step-num { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: 0.55; margin-bottom: 6px; }
+  .step-icon { font-size: 26px; margin-bottom: 8px; }
+  .step-title { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+  .step-desc { font-size: 12px; line-height: 1.55; opacity: 0.82; }
+  .step-1 { background: #eef2ff; color: #3730a3; }
+  .step-2 { background: #f0fdf4; color: #166534; }
+  .step-3 { background: #fff7ed; color: #9a3412; }
+  .step-4 { background: #fdf4ff; color: #6b21a8; }
+
+  code { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 1px 5px; border-radius: 3px; }
+
+  /* Flow */
+  .flow-container { background: #fff; border-radius: 16px; padding: 24px 20px 20px; border: 1px solid #e2e8f0; margin-bottom: 36px; }
+  .flow-row { display: flex; align-items: center; gap: 0; margin-bottom: 10px; }
+  .flow-box { flex: 1; border-radius: 9px; padding: 10px 12px; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .flow-arrow { font-size: 18px; color: #94a3b8; padding: 0 6px; flex-shrink: 0; }
+  .fb-user   { background: #dbeafe; color: #1e40af; }
+  .fb-chat   { background: #ede9fe; color: #5b21b6; }
+  .fb-mem    { background: #d1fae5; color: #065f46; }
+  .fb-api    { background: #fef3c7; color: #92400e; }
+  .fb-think  { background: #fce7f3; color: #9d174d; }
+  .fb-check  { background: #f1f5f9; color: #334155; border: 1.5px dashed #94a3b8; }
+  .fork { display: flex; gap: 14px; margin: 8px 0 10px; }
+  .fork-branch { flex: 1; border-radius: 9px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+  .fork-yes { background: #fff7ed; border-left: 3px solid #f97316; color: #9a3412; }
+  .fork-no  { background: #f0fdf4; border-left: 3px solid #22c55e; color: #166534; }
+  .fork-tag { font-weight: 700; font-size: 11px; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .loop-label { text-align: center; font-size: 11px; color: #6366f1; font-weight: 600; margin-top: 6px; }
+
+  /* Components */
+  .components { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 36px; }
+  .component-card { border-radius: 14px; padding: 16px; border: 1px solid #e2e8f0; background: #fff; }
+  .comp-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .comp-icon { font-size: 22px; }
+  .comp-title { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+  .comp-subtitle { font-size: 11px; color: #888; font-weight: 500; }
+  .comp-props { list-style: none; }
+  .comp-props li { font-size: 12px; padding: 5px 0; border-bottom: 1px solid #f1f5f9; color: #374151; display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+  .comp-props li:last-child { border-bottom: none; }
+  .prop-key { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; color: #6366f1; font-weight: 600; flex-shrink: 0; }
+
+  /* Schema block */
+  .tool-schema { background: #1e1b4b; border-radius: 12px; padding: 16px 18px; margin-bottom: 36px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; line-height: 1.8; color: #c7d2fe; }
+  .ts-comment { color: #6b7280; }
+  .ts-key { color: #93c5fd; }
+  .ts-str { color: #6ee7b7; }
+  .ts-brace { color: #fbbf24; }
+
+  /* Messages */
+  .msg-row { display: flex; gap: 12px; margin-bottom: 10px; align-items: flex-start; }
+  .msg-role { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; padding: 4px 10px; border-radius: 5px; flex-shrink: 0; margin-top: 3px; text-transform: uppercase; }
+  .role-user { background: #dbeafe; color: #1e40af; }
+  .role-asst { background: #ede9fe; color: #5b21b6; }
+  .msg-content { flex: 1; background: #f8fafc; border-radius: 9px; padding: 9px 12px; font-size: 12px; color: #374151; line-height: 1.55; border: 1px solid #e2e8f0; }
+
+  /* Tests */
+  .tests { display: flex; gap: 12px; margin-bottom: 12px; }
+  .test-card { flex: 1; border-radius: 12px; padding: 14px; }
+  .test-t1 { background: #eef2ff; }
+  .test-t2 { background: #fff7ed; }
+  .test-t3 { background: #fdf4ff; }
+  .test-label { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .test-t1 .test-label { color: #3730a3; }
+  .test-t2 .test-label { color: #9a3412; }
+  .test-t3 .test-label { color: #6b21a8; }
+  .test-desc { font-size: 12px; line-height: 1.55; }
+  .test-t1 .test-desc { color: #4338ca; }
+  .test-t2 .test-desc { color: #c2410c; }
+  .test-t3 .test-desc { color: #7c3aed; }
+
+  .divider { height: 1px; background: #e2e8f0; margin: 28px 0; }
+</style>
+</head>
+<body>
+<div class="infographic">
+
+  <h1>Simple AI Agent — Architecture &amp; Flow</h1>
+  <p class="subtitle">Built with the Anthropic Python SDK &nbsp;·&nbsp; No LangChain &nbsp;·&nbsp; No CrewAI &nbsp;·&nbsp; Just the raw primitives</p>
+
+  <!-- 4 Steps -->
+  <div class="section-label">The 4 Building Blocks</div>
+  <div class="steps-row">
+    <div class="step step-1">
+      <div class="step-num">Step 1</div>
+      <div class="step-icon">🧠</div>
+      <div class="step-title">Brain</div>
+      <div class="step-desc">Claude as the LLM. System prompt defines personality &amp; reasoning style.</div>
+    </div>
+    <div class="step step-2">
+      <div class="step-num">Step 2</div>
+      <div class="step-icon">💾</div>
+      <div class="step-title">Memory</div>
+      <div class="step-desc">A growing <code>messages</code> list sent on every API call — full context across turns.</div>
+    </div>
+    <div class="step step-3">
+      <div class="step-num">Step 3</div>
+      <div class="step-icon">🔧</div>
+      <div class="step-title">Tools</div>
+      <div class="step-desc"><code>CalculatorTool</code> with a JSON schema the model reads to decide when to call it.</div>
+    </div>
+    <div class="step step-4">
+      <div class="step-num">Step 4</div>
+      <div class="step-icon">🔄</div>
+      <div class="step-title">Agent Loop</div>
+      <div class="step-desc">Iterates until <code>stop_reason == "end_turn"</code>. Each tool call feeds back as input.</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Agent Loop Flow -->
+  <div class="section-label">Agent Loop — Step by Step</div>
+  <div class="flow-container">
+    <div class="flow-row">
+      <div class="flow-box fb-user">👤 User Input<br><span style="font-size:11px;opacity:.7">string or tool results</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box fb-chat">agent.chat()<br><span style="font-size:11px;opacity:.7">appends to messages[]</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box fb-mem">messages[]<br><span style="font-size:11px;opacity:.7">full history</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box fb-api">Anthropic API<br><span style="font-size:11px;opacity:.7">claude-sonnet-4-6</span></div>
+    </div>
+
+    <div style="text-align:center;font-size:16px;color:#94a3b8;margin:4px 0;">↓</div>
+
+    <div class="flow-row">
+      <div class="flow-box fb-think" style="flex:0.7">Claude thinks<br><span style="font-size:11px;opacity:.7">reads system prompt + history + tool schemas</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box fb-check">stop_reason?<br><span style="font-size:11px;opacity:.7">decision point</span></div>
+      <div class="flow-arrow" style="opacity:0">→</div>
+      <div class="flow-box" style="flex:0.8;opacity:0"></div>
+    </div>
+
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin:6px 0 10px;">↓ branch on stop_reason</div>
+
+    <div class="fork">
+      <div class="fork-branch fork-yes">
+        <div class="fork-tag">🔧 "tool_use"</div>
+        Extract <code>tool_use_id</code> + <code>input</code> from response<br>
+        → Execute <code>CalculatorTool.execute()</code><br>
+        → Build <code>tool_result</code> content block<br>
+        → Feed back as next user message<br>
+        → <strong>Loop again ↺</strong>
+      </div>
+      <div class="fork-branch fork-no">
+        <div class="fork-tag">✅ "end_turn"</div>
+        Extract text from response content blocks<br>
+        → Return final answer string to caller<br>
+        → <strong>Done ✓</strong>
+      </div>
+    </div>
+
+    <div class="loop-label">↺ Max 10 iterations by default — safety ceiling prevents runaway loops</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Components -->
+  <div class="section-label">Classes &amp; Their Responsibilities</div>
+  <div class="components">
+    <div class="component-card">
+      <div class="comp-header">
+        <div class="comp-icon">🤖</div>
+        <div>
+          <div class="comp-title">Agent</div>
+          <div class="comp-subtitle">Core orchestrator class</div>
+        </div>
+      </div>
+      <ul class="comp-props">
+        <li><span class="prop-key">client</span> Anthropic SDK instance</li>
+        <li><span class="prop-key">model</span> <code>claude-sonnet-4-6</code></li>
+        <li><span class="prop-key">system_message</span> Personality &amp; instructions</li>
+        <li><span class="prop-key">messages[]</span> Growing conversation history</li>
+        <li><span class="prop-key">tools[]</span> Registered tool instances</li>
+        <li><span class="prop-key">tool_map</span> name → tool lookup dict</li>
+        <li><span class="prop-key">chat()</span> Calls API, appends to history</li>
+      </ul>
+    </div>
+
+    <div class="component-card">
+      <div class="comp-header">
+        <div class="comp-icon">🧮</div>
+        <div>
+          <div class="comp-title">CalculatorTool</div>
+          <div class="comp-subtitle">Pluggable tool interface</div>
+        </div>
+      </div>
+      <ul class="comp-props">
+        <li><span class="prop-key">get_schema()</span> Returns JSON schema Claude reads to know what this tool does &amp; what inputs it needs</li>
+        <li><span class="prop-key">execute(expr)</span> Runs <code>eval(expression)</code>, returns <code>{"result": N}</code></li>
+        <li><span class="prop-key">name</span> <code>"calculator"</code> — key used in tool_map</li>
+      </ul>
+    </div>
+
+    <div class="component-card" style="grid-column: 1 / -1;">
+      <div class="comp-header">
+        <div class="comp-icon">⚙️</div>
+        <div>
+          <div class="comp-title">run_agent()</div>
+          <div class="comp-subtitle">Top-level orchestration function</div>
+        </div>
+      </div>
+      <ul class="comp-props" style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px;">
+        <li><span class="prop-key">Creates</span> Agent + CalculatorTool per call</li>
+        <li><span class="prop-key">Drives</span> The for-loop (max 10 turns)</li>
+        <li><span class="prop-key">Detects</span> tool_use vs end_turn</li>
+        <li><span class="prop-key">Dispatches</span> tool.execute() by name</li>
+        <li><span class="prop-key">Builds</span> tool_result content blocks</li>
+        <li><span class="prop-key">Returns</span> Final text string to caller</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Tool Schema -->
+  <div class="section-label">Tool Schema — What Claude Reads</div>
+  <div class="tool-schema">
+    <span class="ts-comment"># Passed to API as tools=[...] — Claude reads this to know WHEN and HOW to call the tool</span><br>
+    <span class="ts-brace">{</span><br>
+    &nbsp;&nbsp;<span class="ts-key">"name"</span>: <span class="ts-str">"calculator"</span>,<br>
+    &nbsp;&nbsp;<span class="ts-key">"description"</span>: <span class="ts-str">"Performs mathematical calculations. Use for any arithmetic."</span>,<br>
+    &nbsp;&nbsp;<span class="ts-key">"input_schema"</span>: <span class="ts-brace">{</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="ts-key">"type"</span>: <span class="ts-str">"object"</span>,<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="ts-key">"properties"</span>: <span class="ts-brace">{</span> <span class="ts-key">"expression"</span>: <span class="ts-brace">{</span> <span class="ts-key">"type"</span>: <span class="ts-str">"string"</span> <span class="ts-brace">}</span> <span class="ts-brace">}</span>,<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="ts-key">"required"</span>: [<span class="ts-str">"expression"</span>]<br>
+    &nbsp;&nbsp;<span class="ts-brace">}</span><br>
+    <span class="ts-brace">}</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Message Format -->
+  <div class="section-label">Message Format — What Goes Into messages[]</div>
+  <div style="margin-bottom:36px;">
+    <div class="msg-row">
+      <div class="msg-role role-user">User</div>
+      <div class="msg-content"><code>"What is 157.09 * 493.89?"</code> — plain string on first turn</div>
+    </div>
+    <div class="msg-row">
+      <div class="msg-role role-asst">Asst</div>
+      <div class="msg-content"><code>response.content</code> → list of blocks: <code>[TextBlock("I'll calculate..."), ToolUseBlock(id, name, input)]</code></div>
+    </div>
+    <div class="msg-row">
+      <div class="msg-role role-user">User</div>
+      <div class="msg-content"><code>[{"type": "tool_result", "tool_use_id": "...", "content": '{"result": 77592.38}'}]</code> — tool result fed back as next user turn</div>
+    </div>
+    <div class="msg-row">
+      <div class="msg-role role-asst">Asst</div>
+      <div class="msg-content"><code>[TextBlock("157.09 × 493.89 = 77,592.38")]</code> — final answer, stop_reason = "end_turn"</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 3 Test Cases -->
+  <div class="section-label">3 Test Cases — What Each Exercises</div>
+  <div class="tests">
+    <div class="test-card test-t1">
+      <div class="test-label">💬 Test 1 — No Tool</div>
+      <div class="test-desc">"I have 4 apples…"<br>→ Claude answers directly<br>→ 1 iteration, end_turn immediately</div>
+    </div>
+    <div class="test-card test-t2">
+      <div class="test-label">🔧 Test 2 — Tool Required</div>
+      <div class="test-desc">"What is 157.09 * 493.89?"<br>→ Claude calls calculator<br>→ 2 iterations: tool_use → end_turn</div>
+    </div>
+    <div class="test-card test-t3">
+      <div class="test-label">🧩 Test 3 — Multi-Step</div>
+      <div class="test-desc">"Brother age problem"<br>→ Claude chains reasoning + math<br>→ May call tool mid-chain</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

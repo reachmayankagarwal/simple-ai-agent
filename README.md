@@ -210,3 +210,79 @@ self.model = "claude-haiku-4-5"  # fastest / cheapest
 ## License
 
 MIT
+
+---
+
+## Architecture & Flow
+
+> **Interactive version:** open [`infographic.html`](infographic.html) in a browser for the full visual walkthrough.
+
+### The 4 Building Blocks
+
+| # | Block | What it does |
+|---|-------|-------------|
+| 1 | 🧠 **Brain** | Claude (`claude-sonnet-4-6`) with a system prompt that sets personality & reasoning style |
+| 2 | 💾 **Memory** | A `messages[]` list that grows each turn and is sent in full on every API call |
+| 3 | 🔧 **Tools** | `CalculatorTool` exposes a JSON schema; Claude reads it to decide when and how to call it |
+| 4 | 🔄 **Agent Loop** | Iterates until `stop_reason == "end_turn"`; each tool call feeds back as a new user message |
+
+### Agent Loop Flow
+
+```mermaid
+flowchart TD
+    A([👤 User Input]) --> B[agent.chat\nappend to messages]
+    B --> C[(messages\nfull history)]
+    C --> D[Anthropic API\nclaude-sonnet-4-6]
+    D --> E{stop_reason?}
+
+    E -->|tool_use| F[Extract tool name\n+ input from block]
+    F --> G[CalculatorTool\n.execute]
+    G --> H[Build tool_result\ncontent block]
+    H --> B
+
+    E -->|end_turn| I([✅ Return final\ntext answer])
+
+    style A fill:#dbeafe,color:#1e40af,stroke:none
+    style I fill:#d1fae5,color:#065f46,stroke:none
+    style E fill:#f1f5f9,color:#334155,stroke:#94a3b8,stroke-dasharray:4
+    style D fill:#fef3c7,color:#92400e,stroke:none
+    style G fill:#fff7ed,color:#9a3412,stroke:none
+```
+
+### Message Format Per Turn
+
+Each API call receives the **entire conversation history** in `messages[]`:
+
+```
+Turn 1  user  →  "What is 157.09 * 493.89?"
+        asst  →  [TextBlock("I'll calculate..."), ToolUseBlock(id, "calculator", {expression: "157.09 * 493.89"})]
+
+Turn 2  user  →  [{"type": "tool_result", "tool_use_id": "...", "content": '{"result": 77592.38}'}]
+        asst  →  [TextBlock("157.09 × 493.89 = 77,592.38")]   ← stop_reason: "end_turn"
+```
+
+### Tool Schema
+
+Claude reads this JSON to know **when** to call the tool and **what input** to pass:
+
+```json
+{
+  "name": "calculator",
+  "description": "Performs mathematical calculations. Use for any arithmetic.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "expression": { "type": "string", "description": "Math expression e.g. '157.09 * 493.89'" }
+    },
+    "required": ["expression"]
+  }
+}
+```
+
+### What Each Test Exercises
+
+| Test | Input | Iterations | Path |
+|------|-------|-----------|------|
+| 💬 Test 1 | "I have 4 apples…" | 1 | Direct answer → `end_turn` |
+| 🔧 Test 2 | "What is 157.09 * 493.89?" | 2 | `tool_use` → result → `end_turn` |
+| 🧩 Test 3 | Brother age word problem | 2–3 | Reasoning chain + optional tool call |
